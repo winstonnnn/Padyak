@@ -12,6 +12,7 @@ sealed interface ProfileIntent {
     data object SafetyCardClicked : ProfileIntent
     data object SettingsClicked : ProfileIntent
     data object StartTrialClicked : ProfileIntent
+    data object SignOutClicked : ProfileIntent
 }
 
 sealed interface ProfileEffect {

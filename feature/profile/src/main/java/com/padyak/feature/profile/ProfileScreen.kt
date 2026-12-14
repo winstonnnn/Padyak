@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,7 +99,21 @@ fun ProfileScreen(
         PlusCard(onStartTrial = { onIntent(ProfileIntent.StartTrialClicked) })
 
         Text("Recent rides", style = MaterialTheme.typography.titleSmall)
+        if (profile.recentRides.isEmpty()) {
+            Text(
+                "No rides yet. Tap the green button to record your first one!",
+                style = MaterialTheme.typography.bodySmall,
+                color = PadyakColors.TextSecondary,
+            )
+        }
         profile.recentRides.forEach { RecentRideRow(it) }
+
+        TextButton(
+            onClick = { onIntent(ProfileIntent.SignOutClicked) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text("Sign out", color = PadyakColors.SosRed)
+        }
     }
 }
 
@@ -110,7 +125,7 @@ private fun ProfileHeader(profile: UserProfile, onSettingsClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(profile.name, style = MaterialTheme.typography.titleLarge)
             Text(
-                "${profile.location} · ${profile.clubName}",
+                listOf(profile.location, profile.clubName).filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = PadyakColors.TextSecondary,
             )

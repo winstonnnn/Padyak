@@ -25,6 +25,7 @@ include(":core:domain")       // models, repository interfaces, use cases (pure 
 include(":core:data")         // repository implementations (fake data for v1)
 
 // Feature modules: one per area of the app
+include(":feature:auth")
 include(":feature:feed")
 include(":feature:record")
 include(":feature:grouprides")

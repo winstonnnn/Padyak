@@ -28,6 +28,11 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.play.services.location)
 
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services) // .await() on Firebase tasks
+
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 }

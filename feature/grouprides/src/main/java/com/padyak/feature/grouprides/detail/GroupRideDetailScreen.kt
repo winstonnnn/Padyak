@@ -219,26 +219,39 @@ private fun NoDropBanner() {
 
 @Composable
 private fun RidersRow(joinedCount: Int) {
-    val sampleInitials = listOf("JR" to PadyakColors.Forest, "MS" to PadyakColors.Emerald, "CD" to PadyakColors.Ink)
-    val extra = (joinedCount - sampleInitials.size).coerceAtLeast(0)
+    if (joinedCount == 0) {
+        Text(
+            "No one has joined yet. Be the first!",
+            style = MaterialTheme.typography.bodySmall,
+            color = PadyakColors.TextSecondary,
+        )
+        return
+    }
+
+    // We don't load rider names yet, so show plain circles for up to 3 riders.
+    val shown = joinedCount.coerceAtMost(3)
+    val extra = joinedCount - shown
+    val colors = listOf(PadyakColors.Forest, PadyakColors.Emerald, PadyakColors.Ink)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         // Negative spacing makes the avatars overlap a little
         Row(horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-            sampleInitials.forEach { (initials, color) ->
-                PadyakAvatar(initials = initials, size = 32.dp, background = color, borderColor = PadyakColors.Background)
+            repeat(shown) { index ->
+                PadyakAvatar(initials = "", size = 32.dp, background = colors[index], borderColor = PadyakColors.Background)
             }
-            PadyakAvatar(
-                initials = "+$extra",
-                size = 32.dp,
-                background = PadyakColors.Border,
-                textColor = PadyakColors.Ink,
-                borderColor = PadyakColors.Background,
-            )
+            if (extra > 0) {
+                PadyakAvatar(
+                    initials = "+$extra",
+                    size = 32.dp,
+                    background = PadyakColors.Border,
+                    textColor = PadyakColors.Ink,
+                    borderColor = PadyakColors.Background,
+                )
+            }
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            "$joinedCount riders going",
+            "$joinedCount ${if (joinedCount == 1) "rider" else "riders"} going",
             style = MaterialTheme.typography.bodySmall,
             color = PadyakColors.TextSecondary,
         )

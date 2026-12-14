@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "291169425651",
+    "project_id": "padyak-c8ce4",
+    "storage_bucket": "padyak-c8ce4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:291169425651:android:52cc21da2edeff6fd8bf86",
+        "android_client_info": {
+          "package_name": "com.padyak.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZ4t8MBtK_Q0eQuanr6RjK8Qw9oQg72hs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

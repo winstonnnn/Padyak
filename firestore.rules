@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Paste this in Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Profiles: anyone signed in can read, only you can edit yours.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+
+      // Your ride history (includes private rides): only you.
+      match /rides/{rideId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // Feed posts: public rides.
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      // The author can edit; everyone else can only add/remove their "Ride on".
+      allow update: if signedIn()
+        && (resource.data.authorId == request.auth.uid || onlyChanges(['rideOnBy']));
+      allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    // Group rides: anyone signed in can create one and join/leave.
+    match /groupRides/{rideId} {
+      allow read, create: if signedIn();
+      allow update: if signedIn() && onlyChanges(['participants']);
+    }
+  }
+}

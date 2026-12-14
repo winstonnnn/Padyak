@@ -6,9 +6,11 @@ import com.padyak.core.domain.model.RidePost
 import com.padyak.core.domain.model.RideSession
 import com.padyak.core.domain.repository.FeedRepository
 import com.padyak.core.domain.repository.ProfileRepository
+import com.padyak.core.domain.repository.RideHistoryRepository
 import com.padyak.core.domain.repository.RideTrackingRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
 
 class ObserveRideSessionUseCase @Inject constructor(
@@ -48,25 +50,29 @@ class GetLastFinishedRideUseCase @Inject constructor(
 }
 
 /**
- * Turns the finished ride into a feed post.
- * Private rides (ONLY_ME) are kept out of the feed in v1.
+ * Saves the finished ride to the rider's history (always),
+ * and shares it to the feed unless it is private (ONLY_ME).
  */
 class SaveRideUseCase @Inject constructor(
     private val trackingRepository: RideTrackingRepository,
+    private val rideHistoryRepository: RideHistoryRepository,
     private val feedRepository: FeedRepository,
     private val profileRepository: ProfileRepository,
 ) {
     suspend operator fun invoke(title: String, visibility: PostVisibility) {
         val ride = trackingRepository.observeLastFinishedRide().first() ?: return
+        val rideTitle = title.ifBlank { "Morning ride" }
+
+        rideHistoryRepository.saveRide(rideTitle, ride, visibility)
         if (visibility == PostVisibility.ONLY_ME) return
 
-        val profile = profileRepository.observeProfile().first()
+        val profile = profileRepository.observeProfile().firstOrNull() ?: return
         val post = RidePost(
-            id = "post-${System.currentTimeMillis()}",
+            id = "", // the repository creates the id
             authorName = profile.name,
             authorInitials = profile.initials,
             subtitle = "${profile.clubName} · Just now · ${profile.location}",
-            title = title.ifBlank { "Morning ride" },
+            title = rideTitle,
             stats = ride.stats,
             route = ride.route,
             rideOnCount = 0,

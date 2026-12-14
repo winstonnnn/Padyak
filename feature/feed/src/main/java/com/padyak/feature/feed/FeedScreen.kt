@@ -97,6 +97,17 @@ fun FeedScreen(
             }
         }
 
+        if (state.posts.isEmpty()) {
+            item {
+                Text(
+                    text = "No rides yet. Record a ride and post it to start the feed!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PadyakColors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                )
+            }
+        }
+
         items(state.posts, key = { it.id }) { post ->
             RidePostCard(
                 post = post,

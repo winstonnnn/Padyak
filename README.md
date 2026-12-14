@@ -1,7 +1,28 @@
 # Padyak
 
 A social app for Filipino cyclists: group rides, ride tracking, and crash alerts.
-v1 runs on **fake data**, so every screen works on an emulator with no backend.
+Data is stored in **Firebase** (Auth + Firestore, free Spark plan). Emergency contacts are still sample data.
+
+## Firebase setup (once)
+
+1. Go to https://console.firebase.google.com → **Add project** → name it `Padyak` (Analytics can be off).
+2. **Add app → Android**, package name `com.padyak.app`. Download **google-services.json**
+   and put it in the `app/` folder. (The build fails without it.)
+3. **Build → Authentication → Get started → Email/Password → Enable.**
+4. **Build → Firestore Database → Create database** → pick a location near you (e.g. `asia-southeast1`)
+   → start in **production mode**.
+5. Firestore → **Rules** tab → paste the contents of `firestore.rules` → **Publish**.
+6. Run the app, create an account. In debug builds, sample group rides are added
+   automatically the first time (see `FirestoreSeeder`).
+
+### What is stored where
+
+| Firestore path | What |
+|---|---|
+| `users/{uid}` | Profile: name, town, club |
+| `users/{uid}/rides/{id}` | Every ride you record (private too). Profile stats come from here |
+| `posts/{id}` | Public rides shown in the feed. `rideOnBy` = who gave "Ride on" |
+| `groupRides/{id}` | Group rides. `participants` = who joined |
 
 ## Architecture
 
@@ -24,11 +45,12 @@ UI (Compose)  ──Intent──▶  ViewModel  ──▶  UseCase  ──▶  R
 
 | Module | What lives there |
 |---|---|
-| `:app` | `MainActivity`, Hilt `Application`, NavHost, bottom bar |
+| `:app` | `MainActivity`, Hilt `Application`, sign-in gate (`MainViewModel`), NavHost, bottom bar |
 | `:core:common` | `MviViewModel` base class, text formatters |
 | `:core:designsystem` | Colors, typography, theme, shared composables (`RouteMap`, `StatCard`, buttons) |
 | `:core:domain` | Models, repository interfaces, use cases. Pure Kotlin, no Android |
-| `:core:data` | Repository implementations (fake for v1) + Hilt bindings |
+| `:core:data` | Repository implementations (Firebase, GPS) + Hilt bindings. Fake versions kept for demos |
+| `:feature:auth` | Sign in / create account |
 | `:feature:feed` | Feed |
 | `:feature:record` | Record ride + Ride summary |
 | `:feature:grouprides` | Group rides list + detail |

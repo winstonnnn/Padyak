@@ -1,23 +1,42 @@
 package com.padyak.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.padyak.app.MainViewModel
 import com.padyak.app.navigation.PadyakNavHost
 import com.padyak.core.designsystem.theme.PadyakColors
+import com.padyak.feature.auth.AuthRoute
 import com.padyak.feature.record.navigation.RECORD_ROUTE
 import com.padyak.feature.safety.navigation.SOS_ROUTE
 
 @Composable
-fun PadyakApp() {
+fun PadyakApp(viewModel: MainViewModel = hiltViewModel()) {
+    val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
+
+    when (isSignedIn) {
+        null -> Box(Modifier.fillMaxSize().background(PadyakColors.Background)) // checking...
+        false -> AuthRoute()
+        true -> SignedInApp()
+    }
+}
+
+/** The main app: tabs, feed, rides... */
+@Composable
+private fun SignedInApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
