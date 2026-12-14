@@ -100,5 +100,7 @@ Only `:core:data` changes. Write a real class that implements the same interface
 
 - Ride tracking is **real GPS** (`RideTrackingRepositoryImpl` + `RideTrackingService`).
   For a demo without moving, bind `FakeRideTrackingRepository` in `DataModule` instead.
-- `RouteMap` draws a simple map preview. Replace it with MapLibre + OpenStreetMap.
+- **Maps:** Record and Summary use a real map (`feature/record/map/RideMap.kt`, MapLibre) with free
+  OpenFreeMap tiles (OpenStreetMap data, no API key). To change provider, edit `MAP_STYLE_URL`.
+  Feed cards and group rides still use the light drawn `RouteMap` preview.
 - Fonts use the system default. Add Space Grotesk + Inter to match the design.

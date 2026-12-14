@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -49,7 +48,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.padyak.core.common.format.Formatters
 import com.padyak.core.designsystem.component.PrimaryButton
-import com.padyak.core.designsystem.component.RouteMap
 import com.padyak.core.designsystem.component.SecondaryButton
 import com.padyak.core.designsystem.theme.PadyakColors
 import com.padyak.core.designsystem.theme.PadyakTheme
@@ -58,6 +56,7 @@ import com.padyak.core.domain.model.LaggingRider
 import com.padyak.core.domain.model.RideSession
 import com.padyak.core.domain.model.RoutePoint
 import com.padyak.core.domain.model.TrackingStatus
+import com.padyak.feature.record.map.RideMap
 
 @Composable
 fun RecordRoute(
@@ -116,11 +115,10 @@ fun RecordScreen(
     Column(modifier = Modifier.fillMaxSize().background(PadyakColors.MapGround)) {
         // Map area with the top bar and group banner on top of it
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            RouteMap(
-                points = session.route.map { Offset(it.x, it.y) },
+            RideMap(
+                path = session.path,
                 modifier = Modifier.fillMaxSize(),
-                showRoads = true,
-                showCurrentPosition = true,
+                followRider = true,
             )
             RecordTopBar(
                 session = session,

@@ -17,6 +17,7 @@ data class RideSession(
     val maxSpeedKmh: Double = 0.0,
     val elevationGainMeters: Int = 0,
     val route: List<RoutePoint> = emptyList(),
+    val path: List<GeoPoint> = emptyList(), // real GPS points, for the live map
     val gpsSignal: GpsSignal = GpsSignal.SEARCHING,
     val groupSize: Int = 0,
     val laggingRider: LaggingRider? = null,

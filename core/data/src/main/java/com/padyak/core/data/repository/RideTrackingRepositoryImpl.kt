@@ -181,6 +181,7 @@ class RideTrackingRepositoryImpl @Inject constructor(
                 elevationGainMeters = calculator.elevationGainMeters.toInt(),
                 gpsSignal = calculator.gpsSignal,
                 route = RouteProjection.toRoutePoints(calculator.path),
+                path = calculator.path.toList(),
             )
         }
     }

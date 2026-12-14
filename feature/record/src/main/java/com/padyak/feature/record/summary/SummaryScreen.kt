@@ -54,6 +54,7 @@ import com.padyak.core.domain.model.FinishedRide
 import com.padyak.core.domain.model.PostVisibility
 import com.padyak.core.domain.model.RideStats
 import com.padyak.core.domain.model.RoutePoint
+import com.padyak.feature.record.map.RideMap
 
 @Composable
 fun SummaryRoute(
@@ -108,13 +109,26 @@ fun SummaryScreen(
         ) {
             val ride = state.ride
             if (ride != null) {
-                RouteMap(
-                    points = ride.route.map { Offset(it.x, it.y) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(16.dp)),
-                )
+                if (ride.path.size >= 2) {
+                    // Real map of where you rode
+                    RideMap(
+                        path = ride.path,
+                        followRider = false,
+                        interactive = false, // this screen scrolls
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                } else {
+                    RouteMap(
+                        points = ride.route.map { Offset(it.x, it.y) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                }
                 StatsGrid(ride)
             }
 
