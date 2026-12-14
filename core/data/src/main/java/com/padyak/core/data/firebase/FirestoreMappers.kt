@@ -2,6 +2,7 @@ package com.padyak.core.data.firebase
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
+import com.padyak.core.domain.model.GeoPoint
 import com.padyak.core.domain.model.GroupRide
 import com.padyak.core.domain.model.Pace
 import com.padyak.core.domain.model.RidePost
@@ -20,6 +21,13 @@ fun List<RoutePoint>.toFirestore(maxPoints: Int = 150): List<Map<String, Float>>
     val step = (size / maxPoints).coerceAtLeast(1)
     val kept = filterIndexed { index, _ -> index % step == 0 || index == lastIndex }
     return kept.map { mapOf("x" to it.x, "y" to it.y) }
+}
+
+/** Keeps at most [maxPoints] GPS points (a Firestore document must stay under 1 MB). */
+fun List<GeoPoint>.toFirestorePath(maxPoints: Int = 1_000): List<Map<String, Double>> {
+    val step = (size / maxPoints).coerceAtLeast(1)
+    val kept = filterIndexed { index, _ -> index % step == 0 || index == lastIndex }
+    return kept.map { mapOf("lat" to it.latitude, "lng" to it.longitude) }
 }
 
 fun Any?.toRoutePoints(): List<RoutePoint> =
