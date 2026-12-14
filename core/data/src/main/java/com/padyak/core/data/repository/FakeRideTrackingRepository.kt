@@ -1,6 +1,7 @@
 package com.padyak.core.data.repository
 
 import com.padyak.core.domain.model.FinishedRide
+import com.padyak.core.domain.model.GpsSignal
 import com.padyak.core.domain.model.LaggingRider
 import com.padyak.core.domain.model.RideSession
 import com.padyak.core.domain.model.RideStats
@@ -23,11 +24,12 @@ import javax.inject.Singleton
 import kotlin.random.Random
 
 /**
- * Simulates GPS so the Record screen works on an emulator.
+ * Simulates GPS so the Record screen can be demoed without moving.
+ * Not used by default: [com.padyak.core.data.di.DataModule] binds [RideTrackingRepositoryImpl].
+ * Bind this class instead when you want a quick demo.
  *
  * Every real second we pretend [SIMULATED_SECONDS_PER_TICK] seconds of riding passed,
  * so numbers move fast enough for a demo.
- * Replace this with a real implementation (FusedLocationProvider + foreground service).
  */
 @Singleton
 class FakeRideTrackingRepository @Inject constructor() : RideTrackingRepository {
@@ -46,6 +48,7 @@ class FakeRideTrackingRepository @Inject constructor() : RideTrackingRepository 
         session.value = RideSession(
             status = TrackingStatus.RECORDING,
             groupSize = GROUP_SIZE,
+            gpsSignal = GpsSignal.STRONG,
             route = listOf(START_POINT),
         )
         startTicking()

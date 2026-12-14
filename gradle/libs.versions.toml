@@ -11,6 +11,7 @@ composeBom = "2024.12.01"
 navigationCompose = "2.8.5"
 coroutines = "1.9.0"
 javaxInject = "1"
+playServicesLocation = "21.3.0"
 junit = "4.13.2"
 
 [libraries]
@@ -34,6 +35,7 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.r
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 javax-inject = { group = "javax.inject", name = "javax.inject", version.ref = "javaxInject" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 

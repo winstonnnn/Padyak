@@ -3,8 +3,8 @@ package com.padyak.core.data.di
 import com.padyak.core.data.repository.FakeFeedRepository
 import com.padyak.core.data.repository.FakeGroupRideRepository
 import com.padyak.core.data.repository.FakeProfileRepository
-import com.padyak.core.data.repository.FakeRideTrackingRepository
 import com.padyak.core.data.repository.FakeSafetyRepository
+import com.padyak.core.data.repository.RideTrackingRepositoryImpl
 import com.padyak.core.domain.repository.FeedRepository
 import com.padyak.core.domain.repository.GroupRideRepository
 import com.padyak.core.domain.repository.ProfileRepository
@@ -29,9 +29,10 @@ abstract class DataModule {
     @Singleton
     abstract fun bindGroupRideRepository(impl: FakeGroupRideRepository): GroupRideRepository
 
+    // Real GPS. For a demo without moving, bind FakeRideTrackingRepository here instead.
     @Binds
     @Singleton
-    abstract fun bindRideTrackingRepository(impl: FakeRideTrackingRepository): RideTrackingRepository
+    abstract fun bindRideTrackingRepository(impl: RideTrackingRepositoryImpl): RideTrackingRepository
 
     @Binds
     @Singleton

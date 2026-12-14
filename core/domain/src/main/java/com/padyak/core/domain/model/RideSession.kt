@@ -17,6 +17,7 @@ data class RideSession(
     val maxSpeedKmh: Double = 0.0,
     val elevationGainMeters: Int = 0,
     val route: List<RoutePoint> = emptyList(),
+    val gpsSignal: GpsSignal = GpsSignal.SEARCHING,
     val groupSize: Int = 0,
     val laggingRider: LaggingRider? = null,
 )
@@ -25,6 +26,7 @@ data class RideSession(
 data class FinishedRide(
     val stats: RideStats,
     val route: List<RoutePoint>,
+    val path: List<GeoPoint> = emptyList(), // raw GPS points, for uploading later
     val isPersonalRecord: Boolean,
 )
 

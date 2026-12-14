@@ -1,5 +1,10 @@
 package com.padyak.feature.record.record
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.padyak.core.common.format.Formatters
 import com.padyak.core.designsystem.component.PrimaryButton
@@ -46,6 +53,7 @@ import com.padyak.core.designsystem.component.RouteMap
 import com.padyak.core.designsystem.component.SecondaryButton
 import com.padyak.core.designsystem.theme.PadyakColors
 import com.padyak.core.designsystem.theme.PadyakTheme
+import com.padyak.core.domain.model.GpsSignal
 import com.padyak.core.domain.model.LaggingRider
 import com.padyak.core.domain.model.RideSession
 import com.padyak.core.domain.model.RoutePoint
@@ -58,14 +66,41 @@ fun RecordRoute(
     viewModel: RecordViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        viewModel.onIntent(RecordIntent.PermissionResult(LocationPermissions.isGranted(results)))
+    }
 
     LaunchedEffect(Unit) {
+        // Ask for location once when the screen opens (skipped if already allowed).
+        if (LocationPermissions.isGranted(context)) {
+            viewModel.onIntent(RecordIntent.PermissionResult(granted = true))
+        } else {
+            permissionLauncher.launch(LocationPermissions.toRequest)
+        }
+
         viewModel.effect.collect { effect ->
             when (effect) {
+                RecordEffect.RequestLocationPermission -> permissionLauncher.launch(LocationPermissions.toRequest)
+                RecordEffect.OpenAppSettings -> context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
                 RecordEffect.OpenSummary -> onOpenSummary()
                 RecordEffect.GoBack -> onBack()
             }
         }
+    }
+
+    // Coming back from the Settings app: check again.
+    LifecycleResumeEffect(Unit) {
+        val wasDenied = viewModel.state.value.locationPermission == LocationPermission.DENIED
+        if (wasDenied && LocationPermissions.isGranted(context)) {
+            viewModel.onIntent(RecordIntent.PermissionResult(granted = true))
+        }
+        onPauseOrDispose { }
     }
 
     RecordScreen(state = state, onIntent = viewModel::onIntent)
@@ -88,7 +123,7 @@ fun RecordScreen(
                 showCurrentPosition = true,
             )
             RecordTopBar(
-                status = session.status,
+                session = session,
                 onMinimize = { onIntent(RecordIntent.MinimizeClicked) },
                 modifier = Modifier.align(Alignment.TopCenter),
             )
@@ -101,13 +136,17 @@ fun RecordScreen(
             }
         }
 
-        StatsSheet(state = state, onIntent = onIntent)
+        if (state.locationPermission == LocationPermission.DENIED && session.status == TrackingStatus.IDLE) {
+            PermissionSheet(onIntent = onIntent)
+        } else {
+            StatsSheet(state = state, onIntent = onIntent)
+        }
     }
 }
 
 @Composable
 private fun RecordTopBar(
-    status: TrackingStatus,
+    session: RideSession,
     onMinimize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -131,7 +170,7 @@ private fun RecordTopBar(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val isRecording = status == TrackingStatus.RECORDING
+            val isRecording = session.status == TrackingStatus.RECORDING
             Box(
                 Modifier
                     .size(8.dp)
@@ -139,7 +178,11 @@ private fun RecordTopBar(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = if (isRecording) "Recording · GPS strong" else "Paused",
+                text = when (session.status) {
+                    TrackingStatus.RECORDING -> "Recording · ${session.gpsSignal.label}"
+                    TrackingStatus.PAUSED -> "Paused"
+                    TrackingStatus.IDLE -> "Getting ready"
+                },
                 color = Color.White,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
@@ -253,6 +296,39 @@ private fun StatsSheet(state: RecordState, onIntent: (RecordIntent) -> Unit) {
     }
 }
 
+/** Shown when the rider said no to location. */
+@Composable
+private fun PermissionSheet(onIntent: (RecordIntent) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(PadyakColors.Ink, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .navigationBarsPadding()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Allow location to record rides", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        Text(
+            "Padyak uses GPS to measure your distance, speed and route. " +
+                "Your location is only shared when you choose to.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = PadyakColors.TextOnDarkMuted,
+        )
+        PrimaryButton(
+            text = "Allow location",
+            onClick = { onIntent(RecordIntent.AllowLocationClicked) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SecondaryButton(
+            text = "Open settings",
+            onClick = { onIntent(RecordIntent.OpenSettingsClicked) },
+            modifier = Modifier.fillMaxWidth(),
+            borderColor = PadyakColors.InkBorder,
+            contentColor = Color.White,
+        )
+    }
+}
+
 @Composable
 private fun DarkStat(value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -269,6 +345,7 @@ private fun RecordScreenPreview() {
             state = RecordState(
                 session = RideSession(
                     status = TrackingStatus.RECORDING,
+                    gpsSignal = GpsSignal.STRONG,
                     elapsedSeconds = 3138,
                     distanceKm = 18.4,
                     currentSpeedKmh = 24.1,
@@ -277,6 +354,7 @@ private fun RecordScreenPreview() {
                     groupSize = 6,
                     laggingRider = LaggingRider("Carlo", 1.2),
                 ),
+                locationPermission = LocationPermission.GRANTED,
                 isCrashDetectionOn = true,
                 liveShareContactCount = 2,
             ),
