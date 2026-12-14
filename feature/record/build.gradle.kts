@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.padyak.feature.record"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
