@@ -21,6 +21,11 @@ service cloud.firestore {
       match /rides/{rideId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+
+      // Private settings, e.g. emergency contacts' phone numbers: only you.
+      match /private/{docId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     // Feed posts: public rides.

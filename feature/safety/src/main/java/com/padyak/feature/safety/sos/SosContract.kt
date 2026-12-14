@@ -1,25 +1,21 @@
 package com.padyak.feature.safety.sos
 
-enum class SosMode { COUNTING, SENT, SAFE }
+enum class SosMode { LOADING, COUNTING, SENT, SAFE }
 
 data class SosState(
-    val mode: SosMode = SosMode.COUNTING,
-    val secondsLeft: Int = COUNTDOWN_SECONDS,
-    val contactNames: List<String> = emptyList(),
-    val groupName: String? = null,
-    val locationLabel: String = "Near Lingayen Capitol · km 15",
-) {
-    companion object {
-        const val COUNTDOWN_SECONDS = 30
-    }
-}
+    val mode: SosMode = SosMode.LOADING,
+    val isTest: Boolean = false,
+    val secondsLeft: Int = 0,
+    val contactNames: List<String> = emptyList(), // who will get the text
+    val sentTo: List<String> = emptyList(),
+    val failed: List<String> = emptyList(),
+)
 
 sealed interface SosIntent {
     data object ImOkClicked : SosIntent
     data object SendNowClicked : SosIntent
     data object CallEmergencyClicked : SosIntent
-    data object BackToRideClicked : SosIntent
-    data object ReplayClicked : SosIntent
+    data object DoneClicked : SosIntent
 }
 
 sealed interface SosEffect {

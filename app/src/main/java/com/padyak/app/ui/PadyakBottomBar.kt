@@ -37,12 +37,12 @@ import com.padyak.core.designsystem.theme.PadyakColors
 import com.padyak.feature.feed.navigation.FEED_ROUTE
 import com.padyak.feature.grouprides.navigation.GROUP_RIDES_ROUTE
 import com.padyak.feature.profile.navigation.PROFILE_ROUTE
-import com.padyak.feature.safety.navigation.SOS_ROUTE
+import com.padyak.feature.safety.navigation.SAFETY_ROUTE
 
 enum class BottomTab(val route: String, val label: String, val icon: ImageVector) {
     Feed(FEED_ROUTE, "Feed", Icons.Outlined.Home),
     Rides(GROUP_RIDES_ROUTE, "Rides", Icons.Outlined.Groups),
-    Safety(SOS_ROUTE, "Safety", Icons.Outlined.Shield),
+    Safety(SAFETY_ROUTE, "Safety", Icons.Outlined.Shield),
     Profile(PROFILE_ROUTE, "Profile", Icons.Outlined.Person),
 }
 

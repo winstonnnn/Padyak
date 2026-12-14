@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.callbackFlow
 object Collections {
     const val USERS = "users"
     const val RIDES = "rides" // users/{uid}/rides: the rider's own history
+    const val PRIVATE = "private" // users/{uid}/private/...: only the owner can read
     const val POSTS = "posts"
     const val GROUP_RIDES = "groupRides"
 }

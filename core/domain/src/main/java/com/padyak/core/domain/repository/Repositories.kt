@@ -1,5 +1,7 @@
 package com.padyak.core.domain.repository
 
+import com.padyak.core.domain.model.CrashAlert
+import com.padyak.core.domain.model.EmergencyContact
 import com.padyak.core.domain.model.FinishedRide
 import com.padyak.core.domain.model.GroupRide
 import com.padyak.core.domain.model.NewProfile
@@ -40,7 +42,21 @@ interface ProfileRepository {
 
 interface SafetyRepository {
     fun observeSettings(): Flow<SafetySettings>
-    suspend fun sendSosAlert(locationLabel: String)
+    suspend fun setCrashDetectionOn(isOn: Boolean)
+    suspend fun addContact(contact: EmergencyContact)
+    suspend fun removeContact(contact: EmergencyContact)
+}
+
+/**
+ * The crash alert flow: countdown -> send SMS to emergency contacts.
+ * Real crashes are reported by the ride tracker; the rider can also start a test.
+ */
+interface CrashAlertRepository {
+    fun observeAlert(): Flow<CrashAlert>
+    fun startTest()
+    fun imOkay()
+    fun sendNow()
+    fun dismiss()
 }
 
 interface AuthRepository {

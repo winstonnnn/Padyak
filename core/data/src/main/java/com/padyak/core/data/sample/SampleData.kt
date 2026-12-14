@@ -185,6 +185,5 @@ internal object SampleData {
             EmergencyContact(name = "Mama", phone = "+63 900 000 0001"),
             EmergencyContact(name = "Kuya Ben", phone = "+63 900 000 0002"),
         ),
-        notifyRideGroupName = "Dagupan Pedal Crew",
     )
 }

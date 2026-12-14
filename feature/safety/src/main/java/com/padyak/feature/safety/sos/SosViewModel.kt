@@ -2,72 +2,60 @@ package com.padyak.feature.safety.sos
 
 import androidx.lifecycle.viewModelScope
 import com.padyak.core.common.mvi.MviViewModel
+import com.padyak.core.domain.model.CrashAlert
+import com.padyak.core.domain.usecase.CancelCrashAlertUseCase
+import com.padyak.core.domain.usecase.DismissCrashAlertUseCase
 import com.padyak.core.domain.usecase.GetSafetySettingsUseCase
-import com.padyak.core.domain.usecase.SendSosAlertUseCase
+import com.padyak.core.domain.usecase.ObserveCrashAlertUseCase
+import com.padyak.core.domain.usecase.SendCrashAlertNowUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Crash detected flow:
- * 30-second countdown -> if the rider does not tap "I'm okay", we send the alert.
+ * Shows the crash alert. The countdown itself runs in the data layer
+ * (so it continues when the screen is off); this ViewModel only displays it.
  */
 @HiltViewModel
 class SosViewModel @Inject constructor(
+    observeCrashAlert: ObserveCrashAlertUseCase,
     getSafetySettings: GetSafetySettingsUseCase,
-    private val sendSosAlert: SendSosAlertUseCase,
+    private val cancelCrashAlert: CancelCrashAlertUseCase,
+    private val sendCrashAlertNow: SendCrashAlertNowUseCase,
+    private val dismissCrashAlert: DismissCrashAlertUseCase,
 ) : MviViewModel<SosState, SosIntent, SosEffect>(SosState()) {
-
-    private var countdownJob: Job? = null
 
     init {
         viewModelScope.launch {
+            observeCrashAlert().collect { alert -> showAlert(alert) }
+        }
+        viewModelScope.launch {
             getSafetySettings().collect { settings ->
-                setState {
-                    copy(
-                        contactNames = settings.contacts.map { it.name },
-                        groupName = settings.notifyRideGroupName,
-                    )
-                }
+                setState { copy(contactNames = settings.contacts.map { it.name }) }
             }
         }
-        startCountdown()
     }
 
     override fun onIntent(intent: SosIntent) {
         when (intent) {
-            SosIntent.ImOkClicked -> {
-                countdownJob?.cancel()
-                setState { copy(mode = SosMode.SAFE) }
-            }
-            SosIntent.SendNowClicked -> {
-                countdownJob?.cancel()
-                sendAlert()
-            }
+            SosIntent.ImOkClicked -> cancelCrashAlert()
+            SosIntent.SendNowClicked -> sendCrashAlertNow()
             SosIntent.CallEmergencyClicked -> sendEffect(SosEffect.DialNumber(EMERGENCY_NUMBER))
-            SosIntent.BackToRideClicked -> sendEffect(SosEffect.GoBack)
-            SosIntent.ReplayClicked -> startCountdown()
+            SosIntent.DoneClicked -> dismissCrashAlert() // alert becomes None -> we go back
         }
     }
 
-    private fun startCountdown() {
-        countdownJob?.cancel()
-        setState { copy(mode = SosMode.COUNTING, secondsLeft = SosState.COUNTDOWN_SECONDS) }
-
-        countdownJob = viewModelScope.launch {
-            while (currentState.secondsLeft > 0) {
-                delay(1_000)
-                setState { copy(secondsLeft = secondsLeft - 1) }
+    private fun showAlert(alert: CrashAlert) {
+        when (alert) {
+            CrashAlert.None -> sendEffect(SosEffect.GoBack)
+            is CrashAlert.Countdown -> setState {
+                copy(mode = SosMode.COUNTING, secondsLeft = alert.secondsLeft, isTest = alert.isTest)
             }
-            sendAlert()
+            is CrashAlert.Sent -> setState {
+                copy(mode = SosMode.SENT, sentTo = alert.sentTo, failed = alert.failed, isTest = alert.isTest)
+            }
+            CrashAlert.Cancelled -> setState { copy(mode = SosMode.SAFE) }
         }
-    }
-
-    private fun sendAlert() {
-        setState { copy(mode = SosMode.SENT, secondsLeft = 0) }
-        viewModelScope.launch { sendSosAlert(currentState.locationLabel) }
     }
 
     private companion object {

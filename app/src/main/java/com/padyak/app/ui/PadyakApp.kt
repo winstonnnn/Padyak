@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,21 +31,28 @@ fun PadyakApp(viewModel: MainViewModel = hiltViewModel()) {
     when (isSignedIn) {
         null -> Box(Modifier.fillMaxSize().background(PadyakColors.Background)) // checking...
         false -> AuthRoute()
-        true -> SignedInApp()
+        true -> SignedInApp(viewModel)
     }
 }
 
 /** The main app: tabs, feed, rides... */
 @Composable
-private fun SignedInApp() {
+private fun SignedInApp(viewModel: MainViewModel) {
     val navController = rememberNavController()
+    val showSos by viewModel.showSos.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
+    // A crash alert started (real or test): jump to the full-screen SOS screen.
+    LaunchedEffect(showSos) {
+        if (showSos && navController.currentDestination?.route != SOS_ROUTE) {
+            navController.navigate(SOS_ROUTE)
+        }
+    }
+
     // The bottom bar is only shown on the main tabs.
-    // Safety opens the full-screen SOS screen, so it hides the bar too.
     val currentTab = BottomTab.entries.find { it.route == currentRoute }
-    val showBottomBar = currentTab != null && currentTab != BottomTab.Safety
+    val showBottomBar = currentTab != null
 
     Scaffold(
         containerColor = PadyakColors.Background,
@@ -70,10 +78,6 @@ private fun SignedInApp() {
 
 /** Switch tabs without stacking screens, and keep each tab's scroll state. */
 private fun NavHostController.navigateToTab(tab: BottomTab) {
-    if (tab == BottomTab.Safety) {
-        navigate(SOS_ROUTE)
-        return
-    }
     navigate(tab.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true

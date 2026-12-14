@@ -2,6 +2,8 @@ package com.padyak.core.data.repository
 
 import android.content.Context
 import android.os.SystemClock
+import com.padyak.core.data.crash.AccelerometerSensor
+import com.padyak.core.data.crash.CrashDetectionLogic
 import com.padyak.core.data.location.LocationTracker
 import com.padyak.core.data.location.RideStatsCalculator
 import com.padyak.core.data.service.RideTrackingService
@@ -10,6 +12,7 @@ import com.padyak.core.domain.model.RideSession
 import com.padyak.core.domain.model.RideStats
 import com.padyak.core.domain.model.TrackingStatus
 import com.padyak.core.domain.repository.RideTrackingRepository
+import com.padyak.core.domain.repository.SafetyRepository
 import com.padyak.core.domain.route.RouteProjection
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -33,6 +37,8 @@ import javax.inject.Singleton
  * - Location updates come from [LocationTracker].
  * - Numbers are calculated by [RideStatsCalculator].
  * - [RideTrackingService] keeps the app alive while the screen is off.
+ * - [CrashDetectionLogic] watches the accelerometer + speed and reports crashes
+ *   to [CrashAlertRepositoryImpl] (only if crash detection is on).
  *
  * Everything runs on the main thread, so there is no shared-state problem.
  */
@@ -40,16 +46,21 @@ import javax.inject.Singleton
 class RideTrackingRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val locationTracker: LocationTracker,
+    private val accelerometer: AccelerometerSensor,
+    private val safetyRepository: SafetyRepository,
+    private val crashAlert: CrashAlertRepositoryImpl,
 ) : RideTrackingRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val calculator = RideStatsCalculator()
+    private val crashLogic = CrashDetectionLogic()
 
     private val session = MutableStateFlow(RideSession())
     private val lastFinishedRide = MutableStateFlow<FinishedRide?>(null)
 
     private var locationJob: Job? = null
     private var timerJob: Job? = null
+    private var crashSensorJob: Job? = null
 
     // Moving time = time spent RECORDING (pauses are not counted)
     private var recordedMillisBeforeResume = 0L
@@ -120,6 +131,7 @@ class RideTrackingRepositoryImpl @Inject constructor(
                 .catch { /* permission removed during the ride: keep the timer, stop GPS */ }
                 .collect { location ->
                     calculator.add(location)
+                    crashLogic.onSpeed(calculator.currentSpeedKmh)
                     publishStats()
                 }
         }
@@ -128,7 +140,16 @@ class RideTrackingRepositoryImpl @Inject constructor(
         timerJob = scope.launch {
             while (isActive) {
                 session.update { it.copy(elapsedSeconds = movingMillis() / 1000) }
+                checkForCrash()
                 delay(1_000)
+            }
+        }
+
+        crashSensorJob = scope.launch {
+            val isCrashDetectionOn = safetyRepository.observeSettings().firstOrNull()?.isCrashDetectionOn ?: true
+            if (!isCrashDetectionOn) return@launch
+            accelerometer.gForceUpdates().collect { gForce ->
+                crashLogic.onAcceleration(gForce, SystemClock.elapsedRealtime())
             }
         }
     }
@@ -137,6 +158,15 @@ class RideTrackingRepositoryImpl @Inject constructor(
         recordedMillisBeforeResume = movingMillis()
         locationJob?.cancel()
         timerJob?.cancel()
+        crashSensorJob?.cancel()
+        crashLogic.reset()
+    }
+
+    private fun checkForCrash() {
+        if (crashLogic.isCrashConfirmed(SystemClock.elapsedRealtime())) {
+            crashLogic.reset()
+            crashAlert.onCrashDetected(location = calculator.path.lastOrNull())
+        }
     }
 
     private fun movingMillis(): Long =

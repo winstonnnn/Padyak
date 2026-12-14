@@ -1,7 +1,7 @@
 # Padyak
 
 A social app for Filipino cyclists: group rides, ride tracking, and crash alerts.
-Data is stored in **Firebase** (Auth + Firestore, free Spark plan). Emergency contacts are still sample data.
+Data is stored in **Firebase** (Auth + Firestore, free Spark plan).
 
 ## Firebase setup (once)
 
@@ -23,6 +23,9 @@ Data is stored in **Firebase** (Auth + Firestore, free Spark plan). Emergency co
 | `users/{uid}/rides/{id}` | Every ride you record (private too). Profile stats come from here |
 | `posts/{id}` | Public rides shown in the feed. `rideOnBy` = who gave "Ride on" |
 | `groupRides/{id}` | Group rides. `participants` = who joined |
+| `users/{uid}/private/safety` | Crash detection on/off + emergency contacts (only you can read) |
+
+After changing `firestore.rules`, paste it in the console again and **Publish**.
 
 ## Architecture
 
@@ -72,6 +75,23 @@ RecordScreen ─asks permission─▶ RecordViewModel ─▶ StartRideUseCase
 
 Test on the emulator: start a ride, then open **Extended controls (⋯) → Location → Routes**,
 pick two points, and press **Play route**. Or just ride around with a real phone.
+
+## Crash detection
+
+```
+Accelerometer (≥ 4 g hit) ─┐
+GPS speed ─────────────────┼─▶ CrashDetectionLogic ─▶ no riding for 60 s? ─▶ CrashAlertRepositoryImpl
+                           │                                                   ├─ 30 s countdown + loud notification
+RideTrackingRepositoryImpl ┘                                                   ├─ app opens the SOS screen
+                                                                               └─ SMS with Google Maps link (EmergencySmsSender)
+```
+
+- Only runs while a ride is **recording** and crash detection is **on** (Safety tab).
+- **Test crash alert** in the Safety tab runs the countdown without sending any text.
+- SMS is sent from the rider's own SIM (no paid API). **Google Play restricts `SEND_SMS`**:
+  before publishing, submit Play's permission declaration or swap `EmergencySmsSender`
+  for another way to alert contacts.
+- Tune the thresholds in `CrashDetectionLogic` after real test rides (unit tests in `core/data/src/test`).
 
 ## Going from fake to real
 

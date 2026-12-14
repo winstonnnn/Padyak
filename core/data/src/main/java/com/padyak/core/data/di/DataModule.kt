@@ -1,13 +1,15 @@
 package com.padyak.core.data.di
 
-import com.padyak.core.data.repository.FakeSafetyRepository
+import com.padyak.core.data.repository.CrashAlertRepositoryImpl
 import com.padyak.core.data.repository.FirebaseAuthRepository
 import com.padyak.core.data.repository.FirestoreFeedRepository
 import com.padyak.core.data.repository.FirestoreGroupRideRepository
 import com.padyak.core.data.repository.FirestoreProfileRepository
 import com.padyak.core.data.repository.FirestoreRideHistoryRepository
+import com.padyak.core.data.repository.FirestoreSafetyRepository
 import com.padyak.core.data.repository.RideTrackingRepositoryImpl
 import com.padyak.core.domain.repository.AuthRepository
+import com.padyak.core.domain.repository.CrashAlertRepository
 import com.padyak.core.domain.repository.FeedRepository
 import com.padyak.core.domain.repository.GroupRideRepository
 import com.padyak.core.domain.repository.ProfileRepository
@@ -53,8 +55,11 @@ abstract class DataModule {
     @Singleton
     abstract fun bindRideTrackingRepository(impl: RideTrackingRepositoryImpl): RideTrackingRepository
 
-    // Emergency contacts are still sample data (no settings screen yet).
     @Binds
     @Singleton
-    abstract fun bindSafetyRepository(impl: FakeSafetyRepository): SafetyRepository
+    abstract fun bindSafetyRepository(impl: FirestoreSafetyRepository): SafetyRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCrashAlertRepository(impl: CrashAlertRepositoryImpl): CrashAlertRepository
 }

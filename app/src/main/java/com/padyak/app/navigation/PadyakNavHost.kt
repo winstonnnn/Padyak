@@ -12,7 +12,7 @@ import com.padyak.feature.profile.navigation.profileScreen
 import com.padyak.feature.record.navigation.RECORD_ROUTE
 import com.padyak.feature.record.navigation.RIDE_SUMMARY_ROUTE
 import com.padyak.feature.record.navigation.recordScreens
-import com.padyak.feature.safety.navigation.SOS_ROUTE
+import com.padyak.feature.safety.navigation.SAFETY_ROUTE
 import com.padyak.feature.safety.navigation.safetyScreens
 
 /**
@@ -53,7 +53,7 @@ fun PadyakNavHost(
         )
 
         profileScreen(
-            onOpenSafety = { navController.navigate(SOS_ROUTE) },
+            onOpenSafety = { navController.navigate(SAFETY_ROUTE) },
         )
     }
 }

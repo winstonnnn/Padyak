@@ -74,6 +74,7 @@ fun SosScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         when (state.mode) {
+            SosMode.LOADING -> Unit
             SosMode.COUNTING -> CountingContent(state, onIntent)
             SosMode.SENT -> SentContent(state, onIntent)
             SosMode.SAFE -> SafeContent(onIntent)
@@ -84,7 +85,11 @@ fun SosScreen(
 @Composable
 private fun ColumnScope.CountingContent(state: SosState, onIntent: (SosIntent) -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("CRASH DETECTION", style = MaterialTheme.typography.labelMedium, color = PadyakColors.SosText)
+        Text(
+            text = if (state.isTest) "TEST · NO TEXT WILL BE SENT" else "CRASH DETECTION",
+            style = MaterialTheme.typography.labelMedium,
+            color = PadyakColors.SosText,
+        )
         Text(
             "Are you okay?",
             style = MaterialTheme.typography.headlineMedium,
@@ -120,9 +125,11 @@ private fun ColumnScope.CountingContent(state: SosState, onIntent: (SosIntent) -
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyMedium,
         )
-        val recipients = state.contactNames + listOfNotNull(state.groupName)
-        Text(recipients.joinToString(" · "), color = PadyakColors.SosText, style = MaterialTheme.typography.bodyMedium)
-        Text(state.locationLabel, color = PadyakColors.SosText, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = state.contactNames.joinToString(" · ").ifEmpty { "No emergency contacts yet. Add them in Safety." },
+            color = PadyakColors.SosText,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 
     Spacer(Modifier.weight(1f))
@@ -144,11 +151,24 @@ private fun ColumnScope.CountingContent(state: SosState, onIntent: (SosIntent) -
 
 @Composable
 private fun ColumnScope.SentContent(state: SosState, onIntent: (SosIntent) -> Unit) {
-    Text("Alert sent", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+    Text(
+        text = if (state.isTest) "Test finished" else "Alert sent",
+        style = MaterialTheme.typography.headlineMedium,
+        color = Color.White,
+    )
     InfoCard {
-        Text("✓ SMS with live map link to ${state.contactNames.size} contacts", color = Color.White)
-        state.groupName?.let { Text("✓ $it was notified", color = Color.White) }
-        Text("✓ Location updates every 15 seconds", color = Color.White)
+        when {
+            state.isTest -> Text(
+                "In a real crash, these contacts would get a text with your location: " +
+                    state.sentTo.joinToString(", ").ifEmpty { "(none added yet)" },
+                color = Color.White,
+            )
+            state.sentTo.isNotEmpty() -> Text("✓ Text with your location sent to ${state.sentTo.joinToString(", ")}", color = Color.White)
+            else -> Text("No text could be sent.", color = Color.White)
+        }
+        if (state.failed.isNotEmpty()) {
+            Text("✗ Could not text ${state.failed.joinToString(", ")}. Call for help directly.", color = PadyakColors.SosText)
+        }
     }
     Spacer(Modifier.weight(1f))
     PrimaryButton(
@@ -159,8 +179,8 @@ private fun ColumnScope.SentContent(state: SosState, onIntent: (SosIntent) -> Un
         modifier = Modifier.fillMaxWidth().height(64.dp),
     )
     SecondaryButton(
-        text = "I'm okay now",
-        onClick = { onIntent(SosIntent.ImOkClicked) },
+        text = if (state.isTest) "Done" else "I'm okay now",
+        onClick = { onIntent(if (state.isTest) SosIntent.DoneClicked else SosIntent.ImOkClicked) },
         borderColor = Color.White,
         contentColor = Color.White,
         modifier = Modifier.fillMaxWidth(),
@@ -171,24 +191,17 @@ private fun ColumnScope.SentContent(state: SosState, onIntent: (SosIntent) -> Un
 private fun ColumnScope.SafeContent(onIntent: (SosIntent) -> Unit) {
     Text("Glad you're safe", style = MaterialTheme.typography.headlineMedium, color = Color.White)
     Text(
-        "Your ride keeps recording. Crash detection stays on.",
+        "No alert was sent. If you're recording a ride, it keeps going.",
         style = MaterialTheme.typography.bodyLarge,
         color = PadyakColors.SosText,
     )
     Spacer(Modifier.weight(1f))
     PrimaryButton(
-        text = "Back to ride",
-        onClick = { onIntent(SosIntent.BackToRideClicked) },
+        text = "Done",
+        onClick = { onIntent(SosIntent.DoneClicked) },
         containerColor = Color.White,
         contentColor = PadyakColors.SosRed,
         modifier = Modifier.fillMaxWidth().height(64.dp),
-    )
-    SecondaryButton(
-        text = "Replay demo",
-        onClick = { onIntent(SosIntent.ReplayClicked) },
-        borderColor = Color.White,
-        contentColor = Color.White,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -210,9 +223,9 @@ private fun SosScreenPreview() {
     PadyakTheme {
         SosScreen(
             state = SosState(
+                mode = SosMode.COUNTING,
                 secondsLeft = 24,
                 contactNames = listOf("Mama", "Kuya Ben"),
-                groupName = "Dagupan Pedal Crew",
             ),
             onIntent = {},
         )
