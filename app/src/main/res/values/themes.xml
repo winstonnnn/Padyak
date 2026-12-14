@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Padyak" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/padyak_background</item>
+    </style>
+</resources>
