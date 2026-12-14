@@ -16,5 +16,5 @@ sealed interface GroupRidesIntent {
 
 sealed interface GroupRidesEffect {
     data class OpenRide(val rideId: String) : GroupRidesEffect
-    data class ShowMessage(val message: String) : GroupRidesEffect
+    data object OpenCreateRide : GroupRidesEffect
 }

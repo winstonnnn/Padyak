@@ -97,7 +97,8 @@ fun DocumentSnapshot.toGroupRide(myUid: String?): GroupRide {
     )
 }
 
-fun GroupRide.toFirestore(startsAt: Timestamp): Map<String, Any> = mapOf(
+fun GroupRide.toFirestore(startsAt: Timestamp, hostId: String): Map<String, Any> = mapOf(
+    "hostId" to hostId,
     "title" to title,
     "hostName" to hostName,
     "dayLabel" to dayLabel,
@@ -113,6 +114,13 @@ fun GroupRide.toFirestore(startsAt: Timestamp): Map<String, Any> = mapOf(
     "participants" to emptyList<String>(),
     "startsAt" to startsAt,
 )
+
+/** Typical speed range shown for each pace. */
+fun paceRangeOf(pace: Pace): String = when (pace) {
+    Pace.CHILL -> "15–18 km/h"
+    Pace.MODERATE -> "20–25 km/h"
+    Pace.FAST -> "28–32 km/h"
+}
 
 // ---------- Helpers ----------
 

@@ -4,6 +4,7 @@ import com.padyak.core.domain.model.CrashAlert
 import com.padyak.core.domain.model.EmergencyContact
 import com.padyak.core.domain.model.FinishedRide
 import com.padyak.core.domain.model.GroupRide
+import com.padyak.core.domain.model.NewGroupRide
 import com.padyak.core.domain.model.NewProfile
 import com.padyak.core.domain.model.PostVisibility
 import com.padyak.core.domain.model.RidePost
@@ -25,6 +26,9 @@ interface GroupRideRepository {
     fun observeGroupRides(): Flow<List<GroupRide>>
     fun observeGroupRide(id: String): Flow<GroupRide?>
     suspend fun toggleJoin(id: String)
+
+    /** Creates the ride (the creator joins it automatically) and returns its id. */
+    suspend fun createGroupRide(ride: NewGroupRide): String
 }
 
 interface RideTrackingRepository {

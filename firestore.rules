@@ -38,10 +38,12 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.authorId == request.auth.uid;
     }
 
-    // Group rides: anyone signed in can create one and join/leave.
+    // Group rides: anyone signed in can create one (as its host) and join/leave.
     match /groupRides/{rideId} {
-      allow read, create: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.hostId == request.auth.uid;
       allow update: if signedIn() && onlyChanges(['participants']);
+      allow delete: if signedIn() && resource.data.hostId == request.auth.uid;
     }
   }
 }

@@ -145,7 +145,7 @@ fun GroupRideDetailScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatCard("Distance", "${ride.distanceKm} km", Modifier.weight(1f))
                     StatCard("Pace", ride.paceRange, Modifier.weight(1f))
-                    StatCard("Climb", "${ride.climbMeters} m", Modifier.weight(1f))
+                    StatCard("Climb", if (ride.climbMeters > 0) "${ride.climbMeters} m" else "—", Modifier.weight(1f))
                 }
 
                 StopsCard(stops = ride.stops)

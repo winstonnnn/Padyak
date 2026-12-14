@@ -36,3 +36,14 @@ data class GroupRide(
     val stops: List<RideStop>,
     val route: List<RoutePoint>,
 )
+
+/** What the rider fills in on the "Create group ride" screen. */
+data class NewGroupRide(
+    val title: String,
+    val startsAtMillis: Long, // date + time of the ride
+    val meetUpPlace: String,
+    val finishPlace: String, // optional, can be blank
+    val distanceKm: Int,
+    val pace: Pace,
+    val isNoDrop: Boolean,
+)

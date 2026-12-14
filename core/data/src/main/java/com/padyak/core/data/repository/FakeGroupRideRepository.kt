@@ -2,6 +2,9 @@ package com.padyak.core.data.repository
 
 import com.padyak.core.data.sample.SampleData
 import com.padyak.core.domain.model.GroupRide
+import com.padyak.core.domain.model.NewGroupRide
+import com.padyak.core.domain.model.RideStop
+import com.padyak.core.domain.model.StopType
 import com.padyak.core.domain.repository.GroupRideRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,5 +37,28 @@ class FakeGroupRideRepository @Inject constructor() : GroupRideRepository {
                 }
             }
         }
+    }
+
+    override suspend fun createGroupRide(ride: NewGroupRide): String {
+        val id = "ride-${System.currentTimeMillis()}"
+        val created = GroupRide(
+            id = id,
+            title = ride.title,
+            hostName = "You",
+            dayLabel = "NEW",
+            timeLabel = "",
+            dateLabel = "New ride",
+            distanceKm = ride.distanceKm,
+            pace = ride.pace,
+            paceRange = "",
+            climbMeters = 0,
+            joinedCount = 1,
+            isJoinedByMe = true,
+            isNoDrop = ride.isNoDrop,
+            stops = listOf(RideStop(StopType.MEET_UP, ride.meetUpPlace)),
+            route = emptyList(),
+        )
+        rides.update { it + created }
+        return id
     }
 }

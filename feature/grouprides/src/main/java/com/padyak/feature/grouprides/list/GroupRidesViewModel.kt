@@ -27,8 +27,7 @@ class GroupRidesViewModel @Inject constructor(
                 loadRides(intent.pace)
             }
             is GroupRidesIntent.RideClicked -> sendEffect(GroupRidesEffect.OpenRide(intent.rideId))
-            GroupRidesIntent.CreateClicked ->
-                sendEffect(GroupRidesEffect.ShowMessage("Creating rides comes after v1"))
+            GroupRidesIntent.CreateClicked -> sendEffect(GroupRidesEffect.OpenCreateRide)
         }
     }
 

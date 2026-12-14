@@ -1,6 +1,5 @@
 package com.padyak.feature.grouprides.list
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,17 +41,16 @@ import com.padyak.core.domain.model.Pace
 @Composable
 fun GroupRidesRoute(
     onOpenRide: (String) -> Unit,
+    onCreateRide: () -> Unit,
     viewModel: GroupRidesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.effect.collect { effect ->
             when (effect) {
                 is GroupRidesEffect.OpenRide -> onOpenRide(effect.rideId)
-                is GroupRidesEffect.ShowMessage ->
-                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                GroupRidesEffect.OpenCreateRide -> onCreateRide()
             }
         }
     }
@@ -80,7 +77,7 @@ fun GroupRidesScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Group rides", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "Near Dagupan · within 40 km",
+                        "Upcoming rides",
                         style = MaterialTheme.typography.bodySmall,
                         color = PadyakColors.TextSecondary,
                     )
@@ -99,6 +96,17 @@ fun GroupRidesScreen(
                 selected = state.selectedPace,
                 onSelected = { onIntent(GroupRidesIntent.PaceSelected(it)) },
             )
+        }
+
+        if (state.rides.isEmpty()) {
+            item {
+                Text(
+                    "No group rides yet. Tap \"+ Create\" to start one!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PadyakColors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+                )
+            }
         }
 
         items(state.rides, key = { it.id }) { ride ->

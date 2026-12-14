@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.padyak.feature.feed.navigation.FEED_ROUTE
 import com.padyak.feature.feed.navigation.feedScreen
+import com.padyak.feature.grouprides.navigation.CREATE_GROUP_RIDE_ROUTE
 import com.padyak.feature.grouprides.navigation.groupRidesScreens
 import com.padyak.feature.grouprides.navigation.navigateToGroupRide
 import com.padyak.feature.profile.navigation.profileScreen
@@ -35,6 +36,11 @@ fun PadyakNavHost(
 
         groupRidesScreens(
             onOpenRide = { rideId -> navController.navigateToGroupRide(rideId) },
+            onCreateRide = { navController.navigate(CREATE_GROUP_RIDE_ROUTE) },
+            onRideCreated = { rideId ->
+                navController.popBackStack() // close the form
+                navController.navigateToGroupRide(rideId)
+            },
             onBack = { navController.popBackStack() },
         )
 
