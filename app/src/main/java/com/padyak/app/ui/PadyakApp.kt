@@ -2,6 +2,7 @@ package com.padyak.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ fun PadyakApp(viewModel: MainViewModel = hiltViewModel()) {
 private fun SignedInApp(viewModel: MainViewModel) {
     val navController = rememberNavController()
     val showSos by viewModel.showSos.collectAsStateWithLifecycle()
+    val activeRide by viewModel.activeRide.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
@@ -59,11 +61,17 @@ private fun SignedInApp(viewModel: MainViewModel) {
         contentWindowInsets = WindowInsets(0), // each screen handles its own system bars
         bottomBar = {
             if (showBottomBar) {
-                PadyakBottomBar(
-                    currentTab = currentTab,
-                    onTabClick = { tab -> navController.navigateToTab(tab) },
-                    onRecordClick = { navController.navigate(RECORD_ROUTE) },
-                )
+                Column {
+                    // A ride is still recording in the background: show it above the tabs.
+                    activeRide?.let { ride ->
+                        RecordingBar(ride = ride, onClick = { navController.navigate(RECORD_ROUTE) })
+                    }
+                    PadyakBottomBar(
+                        currentTab = currentTab,
+                        onTabClick = { tab -> navController.navigateToTab(tab) },
+                        onRecordClick = { navController.navigate(RECORD_ROUTE) },
+                    )
+                }
             }
         },
     ) { innerPadding ->
